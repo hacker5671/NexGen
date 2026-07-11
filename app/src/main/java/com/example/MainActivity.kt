@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,6 +84,8 @@ fun Modifier.glassCard(shape: Shape = RoundedCornerShape(24.dp)) = this
 
 @Composable
 fun FrostedGlassApp(modifier: Modifier = Modifier) {
+  var currentTab by remember { mutableStateOf("STUDIO") }
+  
   Box(modifier = modifier.fillMaxSize().background(BgDark)) {
     // Mesh Gradient Background
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -122,12 +125,131 @@ fun FrostedGlassApp(modifier: Modifier = Modifier) {
       Header()
       
       Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ActiveCreationCanvas(modifier = Modifier.weight(1f))
-        InputConsole()
-        QuickSettings()
+        if (currentTab == "STUDIO") {
+          ActiveCreationCanvas(modifier = Modifier.weight(1f))
+          InputConsole()
+          QuickSettings()
+        } else if (currentTab == "EDITOR") {
+          EditorContent(modifier = Modifier.weight(1f))
+        } else {
+          Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text("Coming Soon", color = Color.White.copy(alpha = 0.5f))
+          }
+        }
       }
 
-      BottomNavigation()
+      BottomNavigation(currentTab = currentTab, onTabSelected = { currentTab = it })
+    }
+  }
+}
+
+@Composable
+fun EditorContent(modifier: Modifier = Modifier) {
+  var isExporting by remember { mutableStateOf(false) }
+  var exportProgress by remember { mutableStateOf(0f) }
+
+  // Simulate export progress
+  androidx.compose.runtime.LaunchedEffect(isExporting) {
+    if (isExporting) {
+      exportProgress = 0f
+      while (exportProgress < 1f) {
+        kotlinx.coroutines.delay(50)
+        exportProgress += 0.02f
+      }
+      kotlinx.coroutines.delay(500)
+      isExporting = false
+    }
+  }
+
+  Box(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+      // Editor Preview
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .weight(1f)
+          .glassCard(RoundedCornerShape(24.dp))
+          .background(Color.Black.copy(alpha = 0.5f)),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(Icons.Filled.CropPortrait, contentDescription = "Preview", tint = Color.White.copy(alpha = 0.2f), modifier = Modifier.size(64.dp))
+        
+        // Export Overlay
+        if (isExporting) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(Color.Black.copy(alpha = 0.8f)),
+            contentAlignment = Alignment.Center
+          ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+              Text(
+                text = "BUNDLING MP4...",
+                color = Indigo400,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp
+              )
+              Box(
+                modifier = Modifier
+                  .width(200.dp)
+                  .height(8.dp)
+                  .background(Color.White.copy(alpha = 0.2f), CircleShape)
+              ) {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth(exportProgress)
+                    .height(8.dp)
+                    .background(Indigo500, CircleShape)
+                )
+              }
+              Text("${(exportProgress * 100).toInt()}% • MediaMuxer active", color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+            }
+          }
+        }
+      }
+
+      // Timeline Mock
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .glassCard(RoundedCornerShape(24.dp))
+          .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+      ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+          Text("TIMELINE", color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+          Text("00:00:15 / 00:01:00", color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        }
+        
+        // Video Track
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+          Icon(Icons.Filled.Code, contentDescription = "Video", tint = Blue400, modifier = Modifier.size(16.dp))
+          Box(modifier = Modifier.weight(1f).height(32.dp).background(Blue500.copy(alpha = 0.2f), RoundedCornerShape(8.dp)).border(1.dp, Blue400.copy(alpha = 0.3f), RoundedCornerShape(8.dp))) {
+            Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(0.8f).background(Blue500.copy(alpha = 0.4f), RoundedCornerShape(8.dp)))
+          }
+        }
+        
+        // Audio Track
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+          Icon(Icons.Filled.Audiotrack, contentDescription = "Audio", tint = Purple400, modifier = Modifier.size(16.dp))
+          Box(modifier = Modifier.weight(1f).height(32.dp).background(Purple500.copy(alpha = 0.2f), RoundedCornerShape(8.dp)).border(1.dp, Purple400.copy(alpha = 0.3f), RoundedCornerShape(8.dp))) {
+            Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(1f).background(Purple500.copy(alpha = 0.4f), RoundedCornerShape(8.dp)))
+          }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        Button(
+          onClick = { isExporting = true },
+          enabled = !isExporting,
+          modifier = Modifier.fillMaxWidth(),
+          colors = ButtonDefaults.buttonColors(containerColor = Indigo600, disabledContainerColor = Indigo600.copy(alpha = 0.5f)),
+          shape = RoundedCornerShape(16.dp)
+        ) {
+          Text("Export to MP4", fontWeight = FontWeight.SemiBold, color = Color.White)
+        }
+      }
     }
   }
 }
@@ -361,7 +483,7 @@ fun QuickSettings() {
 }
 
 @Composable
-fun BottomNavigation() {
+fun BottomNavigation(currentTab: String, onTabSelected: (String) -> Unit) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -371,19 +493,19 @@ fun BottomNavigation() {
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
   ) {
-    NavItem(icon = { Box(modifier = Modifier.width(24.dp).height(4.dp).background(Indigo400, CircleShape)) }, label = "STUDIO", active = true)
-    NavItem(icon = { Icon(Icons.Filled.Folder, contentDescription = "Assets") }, label = "Assets")
-    NavItem(icon = { Icon(Icons.Filled.Code, contentDescription = "Editor") }, label = "Editor")
-    NavItem(icon = { Icon(Icons.Filled.Settings, contentDescription = "System") }, label = "System")
+    NavItem(icon = { Box(modifier = Modifier.width(24.dp).height(4.dp).background(if(currentTab == "STUDIO") Indigo400 else Color.White.copy(alpha=0.4f), CircleShape)) }, label = "STUDIO", active = currentTab == "STUDIO", onClick = { onTabSelected("STUDIO") })
+    NavItem(icon = { Icon(Icons.Filled.Folder, contentDescription = "Assets") }, label = "ASSETS", active = currentTab == "ASSETS", onClick = { onTabSelected("ASSETS") })
+    NavItem(icon = { Icon(Icons.Filled.Code, contentDescription = "Editor") }, label = "EDITOR", active = currentTab == "EDITOR", onClick = { onTabSelected("EDITOR") })
+    NavItem(icon = { Icon(Icons.Filled.Settings, contentDescription = "System") }, label = "SYSTEM", active = currentTab == "SYSTEM", onClick = { onTabSelected("SYSTEM") })
   }
 }
 
 @Composable
-fun NavItem(icon: @Composable () -> Unit, label: String, active: Boolean = false) {
+fun NavItem(icon: @Composable () -> Unit, label: String, active: Boolean = false, onClick: () -> Unit = {}) {
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(4.dp),
-    modifier = Modifier.clickable { }
+    modifier = Modifier.clickable { onClick() }
   ) {
     val color = if (active) Indigo400 else Color.White.copy(alpha = 0.4f)
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides color) {
